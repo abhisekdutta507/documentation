@@ -665,3 +665,192 @@ Amount: 20.0
 Gateway: Razorpay
 Amount: 20.0
 ```
+
+## Spring Bean Lifecycle: Initialization and Destruction
+
+Spring calls lifecycle callbacks at specific points in a bean's life. A
+`@PostConstruct` method runs after dependency injection, before the bean is
+used. A `@PreDestroy` method runs when the application context closes. In this
+example, `OrderService` demonstrates both callbacks.
+
+`Razorpay.java`
+
+```java
+package com.abhisekdutta.store;
+
+import java.text.NumberFormat;
+
+public class Razorpay implements PaymentService {
+    public Razorpay() {
+        System.out.println("Instance: Razorpay");
+    }
+
+    @Override
+    public void processPayment(double amount) {
+        System.out.println("Gateway: Razorpay");
+        System.out.println("Processing Payment: " + NumberFormat.getCurrencyInstance().format(amount));
+    }
+}
+
+```
+
+`PayU.java`
+
+```java
+package com.abhisekdutta.store;
+
+import java.text.NumberFormat;
+
+public class PayU implements PaymentService {
+    public PayU() {
+        System.out.println("Instance: PayU");
+    }
+
+    @Override
+    public void processPayment(double amount) {
+        System.out.println("Gateway: PayU");
+        System.out.println("Processing Payment: " + NumberFormat.getCurrencyInstance().format(amount));
+    }
+}
+
+```
+
+`OrderService.java`
+
+```java
+package com.abhisekdutta.store;
+
+import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
+
+public class OrderService {
+    private final PaymentService paymentService;
+
+    public OrderService(PaymentService paymentService) {
+        System.out.println("Instance: OrderService");
+        this.paymentService = paymentService;
+    }
+
+    @PostConstruct
+    private void init() {
+        System.out.println("LifeCycle: OrderService Initialized");
+    }
+
+    @PreDestroy
+    private void willDestroy() {
+        System.out.println("LifeCycle: OrderService Will Be Destroyed");
+    }
+
+    public void placeOrder(double amount) {
+        paymentService.processPayment(amount);
+    }
+}
+
+```
+
+`StoreApplication.java`
+
+```java
+package com.abhisekdutta.store;
+
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.context.ApplicationContext;
+
+@SpringBootApplication
+public class StoreApplication {
+    public static void main(String[] args) {
+        ApplicationContext context = SpringApplication.run(StoreApplication.class, args);
+
+        var orderServiceA = context.getBean(OrderService.class);
+        orderServiceA.placeOrder(100);
+
+        var orderServiceB = context.getBean(OrderService.class);
+        orderServiceB.placeOrder(300);
+
+        var orderServiceC = context.getBean(OrderService.class);
+        orderServiceC.placeOrder(50);
+    }
+}
+
+```
+
+Output:
+
+```txt
+Instance: PayU
+Instance: OrderService
+LifeCycle: OrderService Initialized
+
+Gateway: PayU
+Processing Payment: ₹100.00
+Gateway: PayU
+Processing Payment: ₹300.00
+Gateway: PayU
+Processing Payment: ₹50.00
+
+```
+
+The output shows `OrderService` initialization. Its `@PreDestroy` method has
+not run because the application context is still open.
+
+### Trigger `@PreDestroy` by Closing the Context
+
+To run destruction callbacks explicitly, use
+`ConfigurableApplicationContext`, which provides a `close()` method.
+
+`StoreApplication.java`
+
+```java
+package com.abhisekdutta.store;
+
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.context.ConfigurableApplicationContext;
+
+@SpringBootApplication
+public class StoreApplication {
+    public static void main(String[] args) {
+        ConfigurableApplicationContext context = SpringApplication.run(StoreApplication.class, args);
+
+        var orderServiceA = context.getBean(OrderService.class);
+        orderServiceA.placeOrder(100);
+
+        var orderServiceB = context.getBean(OrderService.class);
+        orderServiceB.placeOrder(300);
+
+        var orderServiceC = context.getBean(OrderService.class);
+        orderServiceC.placeOrder(50);
+
+        context.close();
+    }
+}
+
+```
+
+Calling `close()` shuts down the context and runs `OrderService`'s
+`@PreDestroy` method. Spring Boot also closes its context during application
+shutdown; calling `close()` explicitly makes the callback run before the
+`main` method finishes.
+
+```java
+ConfigurableApplicationContext context = SpringApplication.run(StoreApplication.class, args);
+context.close();
+```
+
+Output:
+
+```txt
+Instance: PayU
+Instance: OrderService
+LifeCycle: OrderService Initialized
+
+Gateway: PayU
+Processing Payment: ₹100.00
+Gateway: PayU
+Processing Payment: ₹300.00
+Gateway: PayU
+Processing Payment: ₹50.00
+
+LifeCycle: OrderService Will Be Destroyed
+```
