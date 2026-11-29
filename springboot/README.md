@@ -53,13 +53,13 @@ Press `Ctrl + R` to force a restart.
 3. Add or update `server.port=3001`.
 4. Restart the application using `Ctrl + R`.
 
-## Create the First Controller
+## What You'll Learn
 
-See the [Create the First Controller guide](./controller/README.md) for a
-minimal Spring MVC controller example.
-
-## IoC Container
-
-See the [Spring IoC Container guide](./iot-container/README.md) for bean
-registration, dependency injection, configuration, lazy initialization, and
-bean scopes.
+- [Create the First Controller](./controller/README.md)
+- [Spring IoC Container](./iot-container/README.md#what-is-a-bean)
+  - [Register and Inject Spring Beans](./iot-container/README.md#registering-and-injecting-spring-beans)
+  - [Configure Spring Beans with Java Configuration](./iot-container/README.md#configuring-spring-beans-with-java-configuration)
+  - [Use Lazy Initialization](./iot-container/README.md#lazy-initialization)
+  - [Understand Bean Scopes](./iot-container/README.md#bean-scopes)
+  - [Manage the Spring Bean Lifecycle](./iot-container/README.md#spring-bean-lifecycle-initialization-and-destruction)
+- [Database Integration](./database-integration/README.md)
