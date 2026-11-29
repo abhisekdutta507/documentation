@@ -102,6 +102,58 @@ public class NotificationManager {
 
 ```
 
+### Use `@Autowired` for Explicit Constructor Injection
+
+When a class has multiple constructors, `@Autowired` tells Spring which
+constructor to use for dependency injection. Spring supplies the
+`NotificationService` bean; because `EmailNotificationService` is `@Primary`,
+Spring selects it. In this example, the other constructor is a convenient
+overload for creating the manager directly. Since Spring 4.3, a class with
+only one constructor does not need `@Autowired`.
+
+`NotificationManager.java`
+
+```java
+package com.abhisekdutta.store;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+
+@Service("Notification")
+public class NotificationManager {
+    private final NotificationService notificationService;
+    private final String prefix;
+
+    public NotificationManager(NotificationService notificationService) {
+        this(notificationService, "");
+    }
+
+    @Autowired
+    public NotificationManager(
+            NotificationService notificationService,
+            @Value("${notification.prefix:}") String prefix) {
+        this.notificationService = notificationService;
+        this.prefix = prefix;
+    }
+
+    public void sendNotification(String message) {
+        notificationService.send(prefix + message);
+    }
+}
+```
+
+The annotated constructor receives the service bean and the optional
+`notification.prefix` property. If the property is not configured, its value
+is an empty string. When the application calls `sendNotification()` without
+that property set, the email service produces:
+
+Output:
+
+```txt
+Sending email: Hello, this is a test message!
+```
+
 ### Retrieve the Manager from the Application Context
 
 The application context can retrieve the `NotificationManager` bean. Calling
