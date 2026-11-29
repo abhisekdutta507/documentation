@@ -55,11 +55,24 @@ Press `Ctrl + R` to force a restart.
 
 ## What You'll Learn
 
+### Controllers
+
 - [Create the First Controller](./controller/README.md)
+
+### Spring IoC Container
+
 - [Spring IoC Container](./iot-container/README.md#what-is-a-bean)
-  - [Register and Inject Spring Beans](./iot-container/README.md#registering-and-injecting-spring-beans)
-  - [Configure Spring Beans with Java Configuration](./iot-container/README.md#configuring-spring-beans-with-java-configuration)
-  - [Use Lazy Initialization](./iot-container/README.md#lazy-initialization)
-  - [Understand Bean Scopes](./iot-container/README.md#bean-scopes)
-  - [Manage the Spring Bean Lifecycle](./iot-container/README.md#spring-bean-lifecycle-initialization-and-destruction)
+
+- [Register and Inject Spring Beans](./iot-container/README.md#registering-and-injecting-spring-beans)
+
+- [Configure Spring Beans with Java Configuration](./iot-container/README.md#configuring-spring-beans-with-java-configuration)
+
+- [Use Lazy Initialization](./iot-container/README.md#lazy-initialization)
+
+- [Understand Bean Scopes](./iot-container/README.md#bean-scopes)
+
+- [Manage the Spring Bean Lifecycle](./iot-container/README.md#spring-bean-lifecycle-initialization-and-destruction)
+
+### Database Integration
+
 - [Database Integration](./database-integration/README.md)
