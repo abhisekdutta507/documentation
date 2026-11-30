@@ -42,6 +42,15 @@ understanding the IoC container.
 4. Open **Advanced Settings** and find the **Compiler** section.
 5. Enable **Allow auto-make to start even if developed application is currently running**.
 
+### Enable Annotation Processing for Lombok
+
+Lets **Lombok** generate getters, setters, constructors, and more at compile time, so you write **less boilerplate code**. *(Requires the `lombok` dependency.)*
+
+1. Open **Settings**.
+2. Go to **Build, Execution, Deployment** > **Compiler** > **Annotation Processors**.
+3. Enable **Enable annotation processing**.
+4. Click **Apply** / **OK**, then **Rebuild Project**.
+
 ### Force Restart
 
 Press `Ctrl + R` to force a restart.
