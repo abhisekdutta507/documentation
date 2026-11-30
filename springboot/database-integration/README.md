@@ -722,3 +722,168 @@ Output
 ```txt
 User(id=1, name=Abhisek Dutta, email=abhisekdutta@gmail.com, addresses=[], tags=[Tag(id=1, name=temp)])
 ```
+
+### Create a One-to-One relationship
+
+**One-to-one** means one row in a table is linked to at most one row in another table, and the other way around. Here, each **User** has one **Profile**, and each profile belongs to one user. This is a *bidirectional* mapping.
+
+- **One row, one match** — unlike one-to-many, each side can point to at most one row on the other side; here `users` and `profiles` pair up one for one.
+- **Owning side (`Profile`)** — `@OneToOne @JoinColumn(name = "id") private User user`. The owning side stores the link; `@JoinColumn(name = "id")` uses the profile's own `id`.
+- **Shared primary key with `@MapsId`** — `@MapsId` reuses the user's `id` as the profile's `id`, so no separate `profile_id` column is added; the profile's key **is** the link to the user.
+- **Other side (`User`)** — `@OneToOne(mappedBy = "user") private Profile profile`. `mappedBy` says `Profile` owns the link; nothing extra is added to `users`.
+- **Same rules apply** — `@NoArgsConstructor` for JPA; `@ToString.Exclude` on the back-reference avoids infinite recursion.
+
+`Profile.java`
+
+```java
+package com.abhisekdutta.store.entities;
+
+import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
+import org.hibernate.annotations.ColumnDefault;
+
+import java.time.LocalDate;
+
+@Getter
+@Setter
+@NoArgsConstructor
+@ToString
+@Entity
+@Table(name = "profiles")
+public class Profile {
+    @Id
+    @Column(name = "id", nullable = false)
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(name = "bio", nullable = false)
+    private String bio;
+
+    @Column(name = "phone_number", nullable = false)
+    private String phone;
+
+    @Column(name = "date_of_birth")
+    private LocalDate dateOfBirth;
+
+    @ColumnDefault("0")
+    @Column(name = "loyalty_points", columnDefinition = "int UNSIGNED")
+    private Long loyaltyPoints;
+
+    // Owner
+    @OneToOne
+    @JoinColumn(name = "id")
+    @MapsId
+    @ToString.Exclude
+    private User user;
+
+    public Profile(Long id, String bio, String phone, LocalDate dateOfBirth, Long loyaltyPoints) {
+        this.id = id;
+        this.bio = bio;
+        this.phone = phone;
+        this.dateOfBirth = dateOfBirth;
+        this.loyaltyPoints = loyaltyPoints;
+    }
+}
+
+```
+
+`User.java`
+
+```java
+package com.abhisekdutta.store.entities;
+
+import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+@Getter
+@Setter
+@ToString
+@NoArgsConstructor
+@Entity
+@Table(name = "users")
+public class User {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "id", nullable = false)
+    private Long id;
+
+    @Column(name = "name", nullable = false)
+    private String name;
+
+    @Column(name = "email", nullable = false)
+    private String email;
+
+    @Column(name = "password", nullable = false)
+    @ToString.Exclude
+    private String password;
+
+    @OneToMany(mappedBy = "user")
+    private List<Address> addresses = new ArrayList<>();
+
+    @ManyToMany
+    @JoinTable(
+        name = "user_tags",
+        joinColumns = @JoinColumn(name = "user_id"),
+        inverseJoinColumns = @JoinColumn(name = "tag_id")
+    )
+    private Set<Tag> tags = new HashSet<>();
+
+    @OneToOne(mappedBy = "user")
+    private Profile profile;
+
+    public User(Long id, String name, String email, String password) {
+        this.id = id;
+        this.name = name;
+        this.email = email;
+        this.password = password;
+    }
+}
+
+```
+
+`StoreApplication.java`
+
+```java
+package com.abhisekdutta.store;
+
+import com.abhisekdutta.store.entities.Profile;
+import com.abhisekdutta.store.entities.User;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+
+import java.time.LocalDate;
+
+@SpringBootApplication
+public class StoreApplication {
+    public static void main(String[] args) {
+        var user = new User(
+            1L,
+            "Abhisek Dutta",
+            "abhisekdutta@gmail.com",
+            "gdcgsh2zsct"
+        );
+
+        var profile = new Profile(
+            user.getId(),
+            "Software Engineer",
+            "+91 8697902140",
+            LocalDate.of(1996, 7, 18),
+            100L
+        );
+        user.setProfile(profile);
+
+        System.out.println(user.toString());
+    }
+}
+
+```
