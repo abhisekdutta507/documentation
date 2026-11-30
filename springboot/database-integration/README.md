@@ -522,3 +522,203 @@ Output:
 ```txt
 User: User(id=1, name=Abhisek Dutta, email=abhisek.dutta.507@gmail.com, addresses=[Address(id=1, street=78/65 Bhai Sahab Road, city=Kolkata, zip=800000)])
 ```
+
+### Create a Many-to-Many relationship with `@ManyToMany`, joined by a `user_tags` table
+
+**Many-to-many** means a row on one side can link to many rows on the other side, and rows on that other side can link back to many rows. Here, one **User** can have many **Tag**s, and the same **Tag** can be attached to many **User**s. Neither `users` nor `tags` has room for that link, so the database adds a small extra **join table**. This is a *bidirectional* mapping, and `@ManyToMany` is used on both sides.
+
+- **Join table `user_tags`** — a small link table with two columns, `user_id` and `tag_id`. The pair `(user_id, tag_id)` is the **primary key**, so the same link can't appear twice. Each column is a **foreign key**: `user_id` points at `users.id`, `tag_id` points at `tags.id`. `on delete cascade` removes the link rows automatically when a user or tag is deleted. The table holds **no other data**.
+- **No extra column on `users` or `tags`** — unlike one-to-many, neither side needs a foreign-key column; all the linking lives in `user_tags`.
+- **JPA `@ManyToMany`** — put `@ManyToMany` on just **one** side (`User.tags`) and add `@JoinTable(name = "user_tags", joinColumns = @JoinColumn(name = "user_id"), inverseJoinColumns = @JoinColumn(name = "tag_id"))`. This side **owns** the relationship. The other side (`Tag.users`) only adds `@ManyToMany(mappedBy = "tags")`, meaning it is the read-only mirror.
+- **Keep both sides in sync** — `addTag(...)` adds the tag to `tags` **and** adds this user to `tag.getUsers()`, so the in-memory objects match the database links.
+- **Use `Set`, not `List`** — a `Set` avoids duplicate links; give entities `equals`/`hashCode`.
+- **Same rules apply** — `@NoArgsConstructor` is still needed for JPA; `@ToString.Exclude` avoids infinite recursion; nothing here changes the code or output below.
+
+table `users`
+
+```sql
+create table users
+(
+    id       bigint auto_increment
+        primary key not null,
+    name     varchar(60) not null,
+    email    varchar(60) not null,
+    password varchar(60) not null
+);
+
+```
+
+table `tags`
+
+```sql
+create table tags
+(
+    id   bigint auto_increment
+        primary key not null,
+    name varchar(16) not null
+);
+
+
+```
+
+table `user_tags`
+
+```sql
+create table user_tags
+(
+    user_id bigint not null,
+    tag_id  bigint not null,
+    primary key (user_id, tag_id),
+    constraint user_tags_tags_id_fk
+        foreign key (tag_id) references tags (id)
+            on delete cascade,
+    constraint user_tags_users_id_fk
+        foreign key (user_id) references users (id)
+            on delete cascade
+);
+
+```
+
+`User.java`
+
+```java
+package com.abhisekdutta.store.entities;
+
+import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+@Getter
+@Setter
+@ToString
+@NoArgsConstructor
+@Entity
+@Table(name = "users")
+public class User {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "id", nullable = false)
+    private Long id;
+
+    @Column(name = "name", nullable = false)
+    private String name;
+
+    @Column(name = "email", nullable = false)
+    private String email;
+
+    @Column(name = "password", nullable = false)
+    @ToString.Exclude
+    private String password;
+
+    @OneToMany(mappedBy = "user")
+    private List<Address> addresses = new ArrayList<>();
+
+    @ManyToMany
+    @JoinTable(
+        name = "user_tags",
+        joinColumns = @JoinColumn(name = "user_id"),
+        inverseJoinColumns = @JoinColumn(name = "tag_id")
+    )
+    private Set<Tag> tags = new HashSet<>();
+
+    public User(Long id, String name, String email, String password) {
+        this.id = id;
+        this.name = name;
+        this.email = email;
+        this.password = password;
+    }
+
+    public void addAddress(Address address) {
+        address.setUser(this);
+        addresses.add(address);
+    }
+
+    public void addTag(String name) {
+        var tag = new Tag(
+            1L,
+            name
+        );
+        tag.getUsers().add(this);
+        tags.add(tag);
+    }
+}
+
+```
+
+`Tag.java`
+
+```java
+package com.abhisekdutta.store.entities;
+
+import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
+
+import java.util.HashSet;
+import java.util.Set;
+
+@Getter
+@Setter
+@ToString
+@NoArgsConstructor
+@Entity
+@Table(name = "tags")
+public class Tag {
+    @Id
+    @Column(name = "id", nullable = false)
+    private Long id;
+
+    @Column(name = "name", nullable = false)
+    private String name;
+
+    @ManyToMany(mappedBy = "tags")
+    @ToString.Exclude
+    private Set<User> users = new HashSet<>();
+
+    public Tag(Long id, String name) {
+        this.id = id;
+        this.name = name;
+    }
+}
+
+```
+
+`StoreApplication.java`
+
+```java
+package com.abhisekdutta.store;
+
+import com.abhisekdutta.store.entities.User;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+
+@SpringBootApplication
+public class StoreApplication {
+    public static void main(String[] args) {
+        var user = new User(
+            1L,
+            "Abhisek Dutta",
+            "abhisekdutta@gmail.com",
+            "gdcgsh2zsct"
+        );
+        user.addTag("temp");
+
+        System.out.println(user.toString());
+    }
+}
+
+```
+
+Output
+
+```txt
+User(id=1, name=Abhisek Dutta, email=abhisekdutta@gmail.com, addresses=[], tags=[Tag(id=1, name=temp)])
+```
