@@ -128,6 +128,21 @@ spring.datasource.password=dummy_yR27G\#mwL@n3
 >
 > ⚠️ `<cleanDisabled>false</cleanDisabled>` **enables** `mvn flyway:clean`, which **drops everything** in the schema. Fine for local dev; set `<cleanDisabled>true</cleanDisabled>` (or remove it) in production.
 
+### 5. Add JPA Buddy
+
+1. Press `Cmd + ,` (Mac) / `Ctrl + Alt + S` (Windows/Linux) → open the **Settings** window
+2. Go to **Plugins**
+3. Search for `JPA Buddy` → install **JPA Buddy**
+4. Restart IntelliJ
+
+#### Why use JPA Buddy?
+
+**JPA Buddy** is a free **IntelliJ** plugin that does the boring JPA work for you, so you don't have to type every annotation by hand. With it you can:
+
+- **Generate JPA entities from your database tables** — create an `@Entity` class from an existing table (for example, a `User` class from a `users` table) instead of writing it yourself.
+- **Generate Spring Data JPA repositories** for your entities.
+- **Generate Flyway migration** scripts from your entities, so schema changes are saved as versioned migrations.
+
 ---
 
 ## 📚 What you'll learn next

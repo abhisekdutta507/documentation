@@ -85,3 +85,7 @@ Press `Ctrl + R` to force a restart.
 ### Database Integration
 
 - [Database Integration](./database-integration/README.md)
+
+### Spring Data JPA Repositories
+
+- [Repositories](./repositories/README.md)
