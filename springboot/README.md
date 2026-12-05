@@ -68,6 +68,10 @@ Press `Ctrl + R` to force a restart.
 
 - [Create the First Controller](./controller/README.md)
 
+### CRUD API Endpoint
+
+- [Build a read-only API endpoint](./crud-api-endpoint/README.md)
+
 ### Spring IoC Container
 
 - [Spring IoC Container](./iot-container/README.md#what-is-a-bean)
@@ -85,3 +89,7 @@ Press `Ctrl + R` to force a restart.
 ### Database Integration
 
 - [Database Integration](./database-integration/README.md)
+
+### Spring Data JPA Repositories
+
+- [Repositories](./repositories/README.md)
