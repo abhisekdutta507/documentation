@@ -15,9 +15,37 @@ HTTP request → Controller → Service → Repository → Database
 
 ---
 
+## 🗃️ SQL Table
+
+**MySQL table + sample rows.** Create the `users` table and seed ten rows; the entity below maps to it and the API reads them. *(`auto_increment` is MySQL syntax.)*
+
+```sql
+create table users
+(
+    id        bigint auto_increment
+        primary key,
+    first_name varchar(32) not null,
+    last_name  varchar(32) not null,
+    dob       date        not null
+);
+
+INSERT INTO users (first_name, last_name, dob) VALUES
+    ('Aarav',  'Sharma', '1990-05-14'),
+    ('Priya',  'Patel',  '1985-11-23'),
+    ('Rohan',  'Gupta',  '1998-02-08'),
+    ('Ananya', 'Iyer',   '1993-07-30'),
+    ('Vikram', 'Singh',  '1979-09-17'),
+    ('Meera',  'Nair',   '2001-04-05'),
+    ('Arjun',  'Reddy',  '1988-12-11'),
+    ('Kavya',  'Desai',  '1996-06-21'),
+    ('Rahul',  'Verma',  '1982-03-09'),
+    ('Sneha',  'Joshi',  '1994-10-26');
+
+```
+
 ## 🧱 Entity
 
-**`User.java`** — a JPA `@Entity` mapped to the `users` table. **Lombok** generates getters/setters (`@Getter @Setter`) and `toString` (`@ToString`). JPA needs a **no-arg constructor**; the second constructor sets all fields. `@Id` + `@GeneratedValue(IDENTITY)` auto-generates the `id`.
+**`User.java`** — a JPA `@Entity` mapped to the `users` table (in the `store` schema). **Lombok** generates getters/setters (`@Getter @Setter`) and the **no-arg constructor** JPA needs (`@NoArgsConstructor`). The 3-arg constructor sets `firstName`, `lastName`, and `dob`. `@Id` + `@GeneratedValue(IDENTITY)` auto-generates the `id`. *(Tip: `HashSet` and `Set` are imported in this snippet but not used yet.)*
 
 `User.java`
 
@@ -26,43 +54,34 @@ package com.abhisekdutta.store.entities;
 
 import jakarta.persistence.*;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
-import lombok.ToString;
 
 import java.time.LocalDate;
+import java.util.HashSet;
+import java.util.Set;
 
 @Getter
 @Setter
-@ToString
+@NoArgsConstructor
 @Entity
-@Table(name = "users")
+@Table(name = "users", schema = "store")
 public class User {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id", nullable = false)
     private Long id;
 
-    @Column(name = "phone", nullable = false, length = 16)
-    private String phone;
-
-    @Column(name = "email", nullable = false, length = 63)
-    private String email;
-
     @Column(name = "first_name", nullable = false, length = 32)
     private String firstName;
 
-    @Column(name = "last_name", length = 32)
+    @Column(name = "last_name", nullable = false, length = 32)
     private String lastName;
 
-    @Column(name = "dob")
+    @Column(name = "dob", nullable = false)
     private LocalDate dob;
 
-    public User() {
-    }
-
-    public User(String phone, String email, String firstName, String lastName, LocalDate dob) {
-        this.phone = phone;
-        this.email = email;
+    public User(String firstName, String lastName, LocalDate dob) {
         this.firstName = firstName;
         this.lastName = lastName;
         this.dob = dob;
@@ -85,11 +104,12 @@ import org.springframework.data.repository.CrudRepository;
 
 public interface UserRepository extends CrudRepository<User, Long> {
 }
+
 ```
 
 ## ⚙️ Service
 
-**`UserService.java`** — a `@Service`. **Constructor injection** of `UserRepository` (Lombok `@AllArgsConstructor`, `final` field). `findAll()` returns `Iterable<User>`; `findById(id)` returns **`Optional<User>`** (empty if not found). Keep your logic here, not in the controller. *(Tip: this file has two unused imports — see notes.)*
+**`UserService.java`** — a `@Service`. **Constructor injection** of `UserRepository` (Lombok `@AllArgsConstructor`, `final` field). `findAll()` returns `Iterable<User>`; `findById(id)` returns **`Optional<User>`** (empty if not found). Keep your logic here, not in the controller.
 
 `UserService.java`
 
@@ -100,13 +120,11 @@ import com.abhisekdutta.store.entities.User;
 import com.abhisekdutta.store.repositories.UserRepository;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
-import org.springframework.web.bind.annotation.PathVariable;
 
-import java.util.List;
 import java.util.Optional;
 
-@Service
 @AllArgsConstructor
+@Service
 public class UserService {
     private final UserRepository userRepository;
 
@@ -139,11 +157,11 @@ import lombok.AllArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.RequestMapping;
 
-@RestController
 @AllArgsConstructor
+@RestController
 @RequestMapping("/api/v1/users")
 class UserController {
     private final UserService userService;
@@ -156,7 +174,6 @@ class UserController {
     @GetMapping("/{id}")
     public ResponseEntity<User> findById(@PathVariable Long id) {
         var user = userService.findById(id).orElse(null);
-
         if (user == null) {
             return ResponseEntity.notFound().build();
         }
@@ -165,4 +182,105 @@ class UserController {
     }
 }
 
+```
+
+## 🚀 Bootstrap
+
+**`StoreApplication.java`** boots the app. `@SpringBootApplication` enables auto-configuration; `main` starts Spring and prints the configured port.
+
+`StoreApplication.java`
+
+```java
+package com.abhisekdutta.store;
+
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.context.ApplicationContext;
+
+@SpringBootApplication
+public class StoreApplication {
+    public static void main(String[] args) {
+        ApplicationContext context = SpringApplication.run(StoreApplication.class, args);
+
+        System.out.println("Application is running on port: " + context.getEnvironment().getProperty("server.port"));
+    }
+}
+
+```
+
+## 🖥️ Output
+
+Console output after startup (`server.port=3001` in `application.properties`):
+
+```txt
+Application is running on port: 3001
+```
+
+## 📡 API Response
+
+`GET /api/v1/users` returns the seeded rows as JSON:
+
+```json
+[
+    {
+        "id": 1,
+        "firstName": "Aarav",
+        "lastName": "Sharma",
+        "dob": "1990-05-14"
+    },
+    {
+        "id": 2,
+        "firstName": "Priya",
+        "lastName": "Patel",
+        "dob": "1985-11-23"
+    },
+    {
+        "id": 3,
+        "firstName": "Rohan",
+        "lastName": "Gupta",
+        "dob": "1998-02-08"
+    },
+    {
+        "id": 4,
+        "firstName": "Ananya",
+        "lastName": "Iyer",
+        "dob": "1993-07-30"
+    },
+    {
+        "id": 5,
+        "firstName": "Vikram",
+        "lastName": "Singh",
+        "dob": "1979-09-17"
+    },
+    {
+        "id": 6,
+        "firstName": "Meera",
+        "lastName": "Nair",
+        "dob": "2001-04-05"
+    },
+    {
+        "id": 7,
+        "firstName": "Arjun",
+        "lastName": "Reddy",
+        "dob": "1988-12-11"
+    },
+    {
+        "id": 8,
+        "firstName": "Kavya",
+        "lastName": "Desai",
+        "dob": "1996-06-21"
+    },
+    {
+        "id": 9,
+        "firstName": "Rahul",
+        "lastName": "Verma",
+        "dob": "1982-03-09"
+    },
+    {
+        "id": 10,
+        "firstName": "Sneha",
+        "lastName": "Joshi",
+        "dob": "1994-10-26"
+    }
+]
 ```
