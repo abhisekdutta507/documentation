@@ -1,6 +1,6 @@
 # 🧩 Build a read-only API endpoint
 
-A **Spring Boot web API** is usually built in **layers**. Here we wire one entity through four pieces to expose two **GET** endpoints. Simple mental model:
+A **Spring Boot web API** is usually built in **layers**. Here we wire one entity through the layers to expose two **GET** endpoints, mapping it to a DTO before the response leaves the service. Simple mental model:
 
 ```text
 HTTP request → Controller → Service → Repository → Database
@@ -107,41 +107,91 @@ public interface UserRepository extends CrudRepository<User, Long> {
 
 ```
 
+## 📦 DTOs
+
+**`UserDto.java`** — the response shape: a `record` carrying only the fields the API should expose, so entities never leak out of the service. Records generate the constructor, accessors, `equals`, `hashCode`, and `toString`; `Serializable` marks it safe to cross boundaries. `addresses` is a `Set<AddressDto>` for the user's addresses. *(`AddressDto` is the matching DTO for `Address`; it is not shown here.)*
+
+`UserDto.java`
+
+```java
+package com.abhisekdutta.store.dtos;
+
+import com.abhisekdutta.store.entities.User;
+
+import java.io.Serializable;
+import java.time.LocalDate;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+/**
+ * DTO for {@link com.abhisekdutta.store.entities.User}
+ */
+public record UserDto(Long id, String firstName, String lastName, LocalDate dob,
+                      Set<AddressDto> addresses) implements Serializable {}
+
+```
+
+## 🗺️ MapStruct Mapper
+
+**`UserMapper.java`** — a MapStruct mapper interface. `@Mapper(componentModel = "spring")` registers the generated implementation as a Spring bean, and `from(User user)` converts a `User` entity into a `UserDto`. See [MapStruct Mapper](../mapper/README.md) for setup and installation.
+
+`UserMapper.java`
+
+```java
+package com.abhisekdutta.store.mappers;
+
+import com.abhisekdutta.store.dtos.UserDto;
+import com.abhisekdutta.store.entities.User;
+import org.mapstruct.Mapper;
+
+@Mapper(componentModel = "spring")
+public interface UserMapper {
+    UserDto from(User user);
+}
+
+```
+
 ## ⚙️ Service
 
-**`UserService.java`** — a `@Service`. **Constructor injection** of `UserRepository` (Lombok `@AllArgsConstructor`, `final` field). `findAll()` returns `Iterable<User>`; `findById(id)` returns **`Optional<User>`** (empty if not found). Keep your logic here, not in the controller.
+**`UserService.java`** — a `@Service`. **Constructor injection** of `UserRepository` and `UserMapper` (Lombok `@AllArgsConstructor`, `final` fields). `findAll()` maps every entity to a `UserDto`; `findById(id)` returns the matching `UserDto`, or `null` when the id is not found. Keep your logic here, not in the controller.
 
 `UserService.java`
 
 ```java
 package com.abhisekdutta.store.services;
 
-import com.abhisekdutta.store.entities.User;
+import com.abhisekdutta.store.dtos.UserDto;
+import com.abhisekdutta.store.mappers.UserMapper;
 import com.abhisekdutta.store.repositories.UserRepository;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
-
-import java.util.Optional;
 
 @AllArgsConstructor
 @Service
 public class UserService {
     private final UserRepository userRepository;
+    private final UserMapper userMapper;
 
-    public Iterable<User> findAll() {
-        return userRepository.findAll();
+    public Iterable<UserDto> findAll() {
+        return userRepository.findAll()
+            .stream()
+            .map(userMapper::from)
+            .toList();
     }
 
-    public Optional<User> findById(Long id) {
-        return userRepository.findById(id);
+    public UserDto findById(Long id) {
+        return userRepository.findById(id)
+            .map(userMapper::from)
+            .orElse(null);
     }
 }
+
 
 ```
 
 ## 🌐 Controller
 
-**`UserController.java`** — a `@RestController`. **`@RequestMapping("/api/v1/users")`** sets the base path; **constructor injection** of `UserService` (`@AllArgsConstructor`). Two **GET** endpoints, returning **`ResponseEntity`**:
+**`UserController.java`** — a `@RestController`. **`@RequestMapping("/api/v1/users")`** sets the base path; **constructor injection** of `UserService` (`@AllArgsConstructor`). Two **GET** endpoints, returning **`ResponseEntity`** with `UserDto` bodies:
 
 - `@GetMapping` → `GET /api/v1/users` → **200 OK** + list
 - `@GetMapping("/{id}")` → `GET /api/v1/users/{id}`; **`@PathVariable Long id`**; returns **200 OK** + user, or **404 Not Found** if missing
@@ -151,6 +201,7 @@ public class UserService {
 ```java
 package com.abhisekdutta.store.controllers;
 
+import com.abhisekdutta.store.dtos.UserDto;
 import com.abhisekdutta.store.entities.User;
 import com.abhisekdutta.store.services.UserService;
 import lombok.AllArgsConstructor;
@@ -167,13 +218,13 @@ class UserController {
     private final UserService userService;
 
     @GetMapping
-    public ResponseEntity<Iterable<User>> findAll() {
+    public ResponseEntity<Iterable<UserDto>> findAll() {
         return ResponseEntity.ok(userService.findAll());
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<User> findById(@PathVariable Long id) {
-        var user = userService.findById(id).orElse(null);
+    public ResponseEntity<UserDto> findById(@PathVariable Long id) {
+        var user = userService.findById(id);
         if (user == null) {
             return ResponseEntity.notFound().build();
         }
@@ -181,6 +232,7 @@ class UserController {
         return ResponseEntity.ok(user);
     }
 }
+
 
 ```
 
