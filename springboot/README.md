@@ -68,10 +68,6 @@ Press `Ctrl + R` to force a restart.
 
 - [Create the First Controller](./controller/README.md)
 
-### CRUD API Endpoint
-
-- [Build a read-only API endpoint](./crud-api-endpoint/README.md)
-
 ### Spring IoC Container
 
 - [Spring IoC Container](./iot-container/README.md#what-is-a-bean)
@@ -93,3 +89,16 @@ Press `Ctrl + R` to force a restart.
 ### Spring Data JPA Repositories
 
 - [Repositories](./repositories/README.md)
+
+### Data Transfer Objects
+
+- [Data Transfer Objects](./dtos/README.md) - Keep API responses stable with small, read-only objects.
+
+### MapStruct Mapper
+
+- [MapStruct Mapper](./mapper/README.md) - Generate entity-to-DTO mapping code with MapStruct.
+
+### CRUD API Endpoint
+
+- [Build a read-only API endpoint](./crud-api-endpoint/README.md)
+- [Build a complete CRUD API with one-to-many joins](https://github.com/abhisekdutta507/springboot-one-to-many-joins/tree/feat/one-to-many-join) - Full working example of the DTO and entity-mapping patterns.
