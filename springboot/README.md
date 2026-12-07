@@ -101,3 +101,4 @@ Press `Ctrl + R` to force a restart.
 ### CRUD API Endpoint
 
 - [Build a read-only API endpoint](./crud-api-endpoint/README.md)
+- [Build a complete CRUD API with one-to-many joins](https://github.com/abhisekdutta507/springboot-one-to-many-joins/tree/feat/one-to-many-join) - Full working example of the DTO and entity-mapping patterns.

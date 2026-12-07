@@ -50,4 +50,4 @@ public record UserDto(Long id, String firstName, String lastName, LocalDate dob,
 
 In a **one-to-many** relationship, one `User` has many `Address` rows. Mapping each address to an `AddressDto` keeps the response flat and avoids exposing the back-reference (`address.user`), which would otherwise recurse during JSON serialization. *(`AddressDto` is the matching DTO for `Address`; it is not shown here.)*
 
-Read the full working example: [springboot-one-to-many-joins](https://github.com/abhisekdutta507/springboot-one-to-many-joins).
+Read the full working example: [springboot-one-to-many-joins](https://github.com/abhisekdutta507/springboot-one-to-many-joins/tree/feat/one-to-many-join).
